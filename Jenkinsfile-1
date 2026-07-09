@@ -91,7 +91,7 @@ pipeline {
                     )
                 }
                 withCredentials([
-                    string(credentialsId: 'DB_USERNAME', variable: 'USERNAME'),
+                    string(credentialsId: 'DB_USER_NAME', variable: 'USERNAME'),
                     string(credentialsId: 'DB_PASSWORD', variable: 'PASSWORD'),
                     string(credentialsId: 'DB_NAME', variable: 'DBNAME')
                 ]) {
