@@ -10,7 +10,7 @@ pipeline {
         stage ('Sonarcube Scan') {
             steps {
                 script {
-                    scannerHome = tool 'sonarqube'
+                    def scannerHome = tool 'sonarqube'
                 }
                 withCredentials([string(credentialsId: 'SONAR_TOKEN', variable: 'SONAR_TOKEN')]) {
                     withSonarQubeEnv('SoneQubeScanner') {
