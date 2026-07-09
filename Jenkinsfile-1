@@ -17,12 +17,9 @@ pipeline {
                 sh "echo Scanner home is: ${scannerHome}"
                 withCredentials([string(credentialsId: 'SONAR_TOKEN', variable: 'SONAR_TOKEN')]) {
                     withSonarQubeEnv('SonarQubeScanner') {
-                        sh '''
-                        echo Scanner home is: $SCANNER_HOME
-                        ${scannerHome}/bin/sonar-scanner \
+                        sh "${scannerHome}/bin/sonar-scanner \
                         -Dsonar.projectKey=CLIXX-App-ENOCH \
-                        -Dsonar.login=${SONAR_TOKEN}
-                        '''
+                        -Dsonar.login=${SONAR_TOKEN} "
                     }
                 }
             }
