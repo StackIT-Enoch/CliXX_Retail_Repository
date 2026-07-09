@@ -10,8 +10,9 @@ pipeline {
         stage ('Sonarcube Scan') {
             steps {
                 script {
-                    def scannerHome = tool 'sonarqube'
+                    scannerHome = tool 'sonarqube'
                 }
+                sh "echo Scanner home is: ${scannerHome}"
                 withCredentials([string(credentialsId: 'SONAR_TOKEN', variable: 'SONAR_TOKEN')]) {
                     withSonarQubeEnv('SonarQubeScanner') {
                         sh "${scannerHome}/bin/sonar-scanner \
