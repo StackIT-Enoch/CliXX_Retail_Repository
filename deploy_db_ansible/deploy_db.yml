@@ -20,16 +20,10 @@
           - "{{ security_group }}"
         wait: yes
       register: rds_result
-
-    - name: Show full result (debug — remove once confirmed)
-      debug:
-        var: rds_result
-
     - name: Save RDS endpoint for Jenkins to consume
       copy:
         content: "{{ rds_result.endpoint.address }}"
         dest: "{{ playbook_dir }}/rds_endpoint.txt"
-
     - name: Show endpoint (for debugging in Jenkins console)
       debug:
         msg: "RDS endpoint is {{ rds_result.endpoint.address }}"
