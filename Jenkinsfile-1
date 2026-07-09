@@ -3,10 +3,21 @@ pipeline {
 
     environment {
         VERSION = "1.0.${BUILD_NUMBER}"
-        PATH = "${PATH}:${getSonarPath()}"
+        // PATH = "${PATH}:${getSonarPath()}"
+        JAVA_HOME = '/usr/lib/jvm/java-11-amazon-corretto.x86_64' 
+        PATH = "${env.JAVA_HOME}/bin:${getSonarPath()}:${env.PATH}"
     }
 
     stages {
+        stage('Verify Java') {
+            steps {
+                // No complex wrappers needed; tools block handled it
+                sh 'echo "JAVA_HOME is pointing to: $JAVA_HOME"'
+                sh 'java -version'
+                sh 'sonar-scanner -v'
+            }
+        }
+
         stage ('Sonarcube Scan') {
             steps {
                 script {
