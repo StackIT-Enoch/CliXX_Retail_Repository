@@ -19,7 +19,7 @@
         vpc_security_group_ids:
           - "{{ security_group }}"
         wait: yes
-        wait_timeout: 1200
+        # wait_timeout: 1200
       register: rds_result
     - name: Show full result (debug — remove once confirmed)
       debug:

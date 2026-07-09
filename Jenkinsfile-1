@@ -4,6 +4,7 @@ pipeline {
     environment {
         VERSION = "1.0.${BUILD_NUMBER}"
         // PATH = "${PATH}:${getSonarPath()}"
+        SCANNER_HOME = "${tool 'sonarqube'}"
         JAVA_HOME = '/usr/lib/jvm/java-11-amazon-corretto.x86_64' 
         PATH = "${env.JAVA_HOME}/bin:${getSonarPath()}/bin:${getDockerPath()}/bin:${env.PATH}"
     }
@@ -17,9 +18,12 @@ pipeline {
                 sh "echo Scanner home is: ${scannerHome}"
                 withCredentials([string(credentialsId: 'SONAR_TOKEN', variable: 'SONAR_TOKEN')]) {
                     withSonarQubeEnv('SonarQubeScanner') {
-                        sh "${scannerHome}/bin/sonar-scanner \
+                        sh '''
+                        echo Scanner home is: $SCANNER_HOME
+                        ${scannerHome}/bin/sonar-scanner \
                         -Dsonar.projectKey=CLIXX-App-ENOCH \
-                        -Dsonar.login=${SONAR_TOKEN} "
+                        -Dsonar.login=${SONAR_TOKEN}
+                        '''
                     }
                 }
             }
