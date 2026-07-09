@@ -3,7 +3,6 @@ pipeline {
 
     environment {
         VERSION = "1.0.${BUILD_NUMBER}"
-        // PATH = "${PATH}:${getSonarPath()}"
         JAVA_HOME = '/usr/lib/jvm/java-11-amazon-corretto.x86_64' 
         PATH = "${env.JAVA_HOME}/bin:${getSonarPath()}/bin:${getDockerPath()}/bin:${env.PATH}"
     }
@@ -14,7 +13,6 @@ pipeline {
                 script {
                     scannerHome = tool 'sonarqube'
                 }
-                sh "echo Scanner home is: ${scannerHome}"
                 withCredentials([string(credentialsId: 'SONAR_TOKEN', variable: 'SONAR_TOKEN')]) {
                     withSonarQubeEnv('SonarQubeScanner') {
                         sh "${scannerHome}/bin/sonar-scanner \
@@ -33,6 +31,30 @@ pipeline {
             }
         }
 
+        stage ('Restore Clixx Database') {
+            steps {
+                sh '''
+                python3 -m venv python3-virtualenv
+                source python3-virtualenv/bin/activate
+                python3 --version
+                pip3 install ansible boto3 botocore boto
+                ansible-galaxy collection install community.aws amazon.aws
+                ansible-playbook $WORKSPACE/deploy_db_ansible/deploy_db.yml
+                deactivate
+                '''
+            }
+        }
+
+        stage ('Update wp-config.php with DB Host') {
+            steps {
+                sh '''
+                SERVER_INSTANCE=$(cat $WORKSPACE/deploy_db_ansible/rds_endpoint.txt)
+                sed -i "s/define( 'DB_HOST', '.*' );/define( 'DB_HOST', '$SERVER_INSTANCE' );/" wp-config.php
+                grep DB_HOST wp-config.php
+                '''
+            }
+        }
+
         stage ('Build Docker Image') {
             steps {
                 sh "docker build . -t clixx-image:$VERSION -t clixx-image:latest"
@@ -42,29 +64,14 @@ pipeline {
         stage ('Starting Docker Image') {
             steps {
                 sh '''
-                if ( docker ps|grep clixx-cont ) then
+                if docker ps | grep -q clixx-cont; then
                     echo "Docker image exists, killing it"
                     docker stop clixx-cont
                     docker rm clixx-cont
-                    docker run --name clixx-cont  -p 80:80 -d clixx-image:$VERSION
+                    docker run --name clixx-cont -p 80:80 -d clixx-image:$VERSION
                 else
-                    docker run --name clixx-cont  -p 80:80 -d clixx-image:$VERSION 
+                    docker run --name clixx-cont -p 80:80 -d clixx-image:$VERSION 
                 fi
-                '''
-            }
-        }
-
-        stage ('Restore Clixx Database') {
-            steps {
-                  sh '''
-                python3 -m venv python3-virtualenv
-                source python3-virtualenv/bin/activate
-                python3 --version
-                pip3 install ansible boto3 botocore boto
-                ansible-galaxy collection install community.aws amazon.aws
-                ansible-playbook $WORKSPACE/deploy_db_ansible/deploy_db.yml
-                deactivate
-
                 '''
             }
         }
@@ -89,10 +96,12 @@ pipeline {
                     string(credentialsId: 'DB_NAME', variable: 'DBNAME')
                 ]) {
                     sh '''
-                    SERVER_IP=$(curl -s http://checkip.dyndns.org | sed -e 's/.*Current IP Address: //' -e 's/<.*$//')
+                    TOKEN=$(curl -s -X PUT "http://169.254.169.254/latest/api/token" -H "X-aws-ec2-metadata-token-ttl-seconds: 21600")
+                    SERVER_IP=$(curl -s -H "X-aws-ec2-metadata-token: $TOKEN" http://169.254.169.254/latest/meta-data/public-ipv4)
                     SERVER_INSTANCE=$(cat $WORKSPACE/deploy_db_ansible/rds_endpoint.txt)
+                    rm -f ./db.setup
                     echo "use $DBNAME;" >> ./db.setup
-                    echo "UPDATE wp_options SET option_value = '$SERVER_IP' WHERE option_value LIKE 'http%'; " >> ./db.setup
+                    echo "UPDATE wp_options SET option_value = '$SERVER_IP' WHERE option_name IN ('siteurl','home');" >> ./db.setup
                     mysql -u $USERNAME --password=$PASSWORD -h $SERVER_INSTANCE -D $DBNAME < ./db.setup
                     '''
                 }
@@ -121,8 +130,7 @@ pipeline {
                     ansible-playbook $WORKSPACE/deploy_db_ansible/delete_db.yml
                     deactivate
                     docker stop clixx-cont
-                    docker rm  clixx-cont
-
+                    docker rm clixx-cont
                     '''
                 }
             }
@@ -135,7 +143,7 @@ pipeline {
                         id: 'confirm', 
                         message: 'Push Image To ECR?', 
                         parameters: [ [
-                            $class: 'BooleanParameterDefinition', \
+                            $class: 'BooleanParameterDefinition',
                             defaultValue: false, 
                             description: 'Push to ECR?', 
                             name: 'confirm'
