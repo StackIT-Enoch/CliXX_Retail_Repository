@@ -14,20 +14,22 @@
         creation_source: snapshot
         snapshot_identifier: "{{ db_snapshot }}"
         engine: mysql
-        db_instance_class: db.t2.small
+        db_instance_class: db.t3.micro
         region: us-east-1
         vpc_security_group_ids:
           - "{{ security_group }}"
         wait: yes
-        # wait_timeout: 1200
       register: rds_result
+
     - name: Show full result (debug — remove once confirmed)
       debug:
         var: rds_result
+
     - name: Save RDS endpoint for Jenkins to consume
       copy:
         content: "{{ rds_result.endpoint.address }}"
         dest: "{{ playbook_dir }}/rds_endpoint.txt"
+
     - name: Show endpoint (for debugging in Jenkins console)
       debug:
         msg: "RDS endpoint is {{ rds_result.endpoint.address }}"
