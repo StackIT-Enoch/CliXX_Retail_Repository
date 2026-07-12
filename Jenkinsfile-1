@@ -31,29 +31,29 @@ pipeline {
             }
         }
 
-        stage ('Restore Clixx Database') {
-            steps {
-                sh '''
-                python3 -m venv python3-virtualenv
-                source python3-virtualenv/bin/activate
-                python3 --version
-                pip3 install ansible boto3 botocore boto
-                ansible-galaxy collection install community.aws amazon.aws
-                ansible-playbook $WORKSPACE/deploy_db_ansible/deploy_db.yml
-                deactivate
-                '''
-            }
-        }
+        // stage ('Restore Clixx Database') {
+        //     steps {
+        //         sh '''
+        //         python3 -m venv python3-virtualenv
+        //         source python3-virtualenv/bin/activate
+        //         python3 --version
+        //         pip3 install ansible boto3 botocore boto
+        //         ansible-galaxy collection install community.aws amazon.aws
+        //         ansible-playbook $WORKSPACE/deploy_db_ansible/deploy_db.yml
+        //         deactivate
+        //         '''
+        //     }
+        // }
 
-        stage ('Update wp-config.php with DB Host') {
-            steps {
-                sh '''
-                SERVER_INSTANCE=$(cat $WORKSPACE/deploy_db_ansible/rds_endpoint.txt)
-                sed -i "s/define( 'DB_HOST', '.*' );/define( 'DB_HOST', '$SERVER_INSTANCE' );/" wp-config.php
-                grep DB_HOST wp-config.php
-                '''
-            }
-        }
+        // stage ('Update wp-config.php with DB Host') {
+        //     steps {
+        //         sh '''
+        //         SERVER_INSTANCE=$(cat $WORKSPACE/deploy_db_ansible/rds_endpoint.txt)
+        //         sed -i "s/define( 'DB_HOST', '.*' );/define( 'DB_HOST', '$SERVER_INSTANCE' );/" wp-config.php
+        //         grep DB_HOST wp-config.php
+        //         '''
+        //     }
+        // }
 
         stage ('Build Docker Image') {
             steps {
@@ -121,14 +121,15 @@ pipeline {
                             name: 'confirm'
                         ] ]
                     )   
+                    // sh '''
+                    // python3 -m venv python3-virtualenv
+                    // source python3-virtualenv/bin/activate
+                    // python3 --version
+                    // pip3 install ansible boto3 botocore boto
+                    // ansible-galaxy collection install community.aws amazon.aws
+                    // ansible-playbook $WORKSPACE/deploy_db_ansible/delete_db.yml
+                    // deactivate
                     sh '''
-                    python3 -m venv python3-virtualenv
-                    source python3-virtualenv/bin/activate
-                    python3 --version
-                    pip3 install ansible boto3 botocore boto
-                    ansible-galaxy collection install community.aws amazon.aws
-                    ansible-playbook $WORKSPACE/deploy_db_ansible/delete_db.yml
-                    deactivate
                     docker stop clixx-cont
                     docker rm clixx-cont
                     '''
