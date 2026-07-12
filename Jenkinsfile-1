@@ -76,37 +76,37 @@ pipeline {
             }
         }
 
-        stage ('Configure DB Instance') {
-            steps {
-                script {
-                    def userInput = input(
-                        id: 'confirm', 
-                        message: 'Is DB creation complete',
-                        parameters: [ [
-                            $class: 'BooleanParameterDefinition',
-                            defaultValue: false,
-                            description: 'Complete?',
-                            name: 'confirm'
-                        ]]
-                    )
-                }
-                withCredentials([
-                    string(credentialsId: 'DB_USER_NAME', variable: 'USERNAME'),
-                    string(credentialsId: 'DB_PASSWORD', variable: 'PASSWORD'),
-                    string(credentialsId: 'DB_NAME', variable: 'DBNAME')
-                ]) {
-                    sh '''
-                    TOKEN=$(curl -s -X PUT "http://169.254.169.254/latest/api/token" -H "X-aws-ec2-metadata-token-ttl-seconds: 21600")
-                    SERVER_IP=$(curl -s -H "X-aws-ec2-metadata-token: $TOKEN" http://169.254.169.254/latest/meta-data/public-ipv4)
-                    SERVER_INSTANCE=$(cat $WORKSPACE/deploy_db_ansible/rds_endpoint.txt)
-                    rm -f ./db.setup
-                    echo "use $DBNAME;" >> ./db.setup
-                    echo "UPDATE wp_options SET option_value = '$SERVER_IP' WHERE option_name IN ('siteurl','home');" >> ./db.setup
-                    mysql -u $USERNAME --password=$PASSWORD -h $SERVER_INSTANCE -D $DBNAME < ./db.setup
-                    '''
-                }
-            }
-        }
+        // stage ('Configure DB Instance') {
+        //     steps {
+        //         script {
+        //             def userInput = input(
+        //                 id: 'confirm', 
+        //                 message: 'Is DB creation complete',
+        //                 parameters: [ [
+        //                     $class: 'BooleanParameterDefinition',
+        //                     defaultValue: false,
+        //                     description: 'Complete?',
+        //                     name: 'confirm'
+        //                 ]]
+        //             )
+        //         }
+        //         withCredentials([
+        //             string(credentialsId: 'DB_USER_NAME', variable: 'USERNAME'),
+        //             string(credentialsId: 'DB_PASSWORD', variable: 'PASSWORD'),
+        //             string(credentialsId: 'DB_NAME', variable: 'DBNAME')
+        //         ]) {
+        //             sh '''
+        //             TOKEN=$(curl -s -X PUT "http://169.254.169.254/latest/api/token" -H "X-aws-ec2-metadata-token-ttl-seconds: 21600")
+        //             SERVER_IP=$(curl -s -H "X-aws-ec2-metadata-token: $TOKEN" http://169.254.169.254/latest/meta-data/public-ipv4)
+        //             SERVER_INSTANCE=$(cat $WORKSPACE/deploy_db_ansible/rds_endpoint.txt)
+        //             rm -f ./db.setup
+        //             echo "use $DBNAME;" >> ./db.setup
+        //             echo "UPDATE wp_options SET option_value = '$SERVER_IP' WHERE option_name IN ('siteurl','home');" >> ./db.setup
+        //             mysql -u $USERNAME --password=$PASSWORD -h $SERVER_INSTANCE -D $DBNAME < ./db.setup
+        //             '''
+        //         }
+        //     }
+        // }
 
         stage ('Tear Down CliXX Docker Image and Database') {
             steps {

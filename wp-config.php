@@ -79,6 +79,9 @@ $table_prefix = 'wp_';
  */
 define( 'WP_DEBUG', false );
 
+define('WP_HOME', 'https://clixx.stack-enoch.com');
+define('WP_SITEURL', 'https://clixx.stack-enoch.com');
+
 /* That's all, stop editing! Happy publishing. */
 
 /** Absolute path to the WordPress directory. */
