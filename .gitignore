@@ -1,4 +1,4 @@
-wp-content/*
+wp-content/uploads/
 wp-admin/*
 wp-includes/*
 wp-includes/js/dist/
@@ -9,3 +9,4 @@ wp-includes/js/tinymce/*
 wp-includes/ID3/module.audio.ac3.php
 python3-virtualenv/*
 .scannerwork/
+wp-config.php
